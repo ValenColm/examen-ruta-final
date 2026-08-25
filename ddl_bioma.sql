@@ -37,7 +37,7 @@ CREATE TABLE bio.species (
 -- ------------------------------------------------------------
 CREATE TABLE bio.sites (
     id BIGSERIAL PRIMARY KEY,
-    name VARCHAR(150) NOT NULL,
+    name VARCHAR(150) NOT NULL UNIQUE,
     region VARCHAR(100) NOT NULL,
     approx_location TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
