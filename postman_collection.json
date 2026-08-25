@@ -1,0 +1,235 @@
+{
+  "info": {
+    "_postman_id": "b10ma-e01-dencia-examen-yarumo",
+    "name": "Bioma — Evidencia Examen",
+    "description": "Colección de evidencias para el proyecto integrador Bioma (Fundación Yarumo).\n\nRequisitos:\n1. Backend corriendo en http://localhost:8000 (uvicorn app.api.main:app --port 8000)\n2. BD pgvector en localhost:5433 con seed cargado\n\nLos requests de login capturan automáticamente los tokens en variables de colección (tokenN3 / tokenN1). Ejecutar los requests EN ORDEN.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000" },
+    { "key": "tokenN3", "value": "" },
+    { "key": "tokenN1", "value": "" },
+    { "key": "avistamientoId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "01 Register — crea cuenta nivel 1",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/register", "host": "{{baseUrl}}", "path": ["auth", "register"] },
+        "description": "Registro público. La cuenta nueva siempre inicia con acreditación 1 (mínimo privilegio).",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Demo Evidencia\",\n  \"email\": \"demo.evidencia@yarumo.org\",\n  \"password\": \"clave-demo-2026\",\n  \"cargo\": \"Voluntario\"\n}"
+        }
+      }
+    },
+    {
+      "name": "02 Login Nivel 3 — Camila (admin)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "pm.collectionVariables.set('tokenN3', j.data.accessToken);",
+              "pm.test('Login N3 exitoso', () => pm.expect(pm.response.code).to.eql(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/login", "host": "{{baseUrl}}", "path": ["auth", "login"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"camila.andrade@yarumo.org\",\n  \"password\": \"camila123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "03 Login Nivel 1 — Valentina",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "pm.collectionVariables.set('tokenN1', j.data.accessToken);",
+              "pm.test('Login N1 exitoso', () => pm.expect(pm.response.code).to.eql(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/login", "host": "{{baseUrl}}", "path": ["auth", "login"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"valentina.rios@yarumo.org\",\n  \"password\": \"vale123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "04 Lista RLS — Nivel 1 (pocos items)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tokenN1}}" }],
+        "url": { "raw": "{{baseUrl}}/avistamientos?limite=20", "host": "{{baseUrl}}", "path": ["avistamientos"], "query": [{ "key": "limite", "value": "20" }] },
+        "description": "EVIDENCIA RLS: Valentina (acreditación 1) solo ve avistamientos públicos o propios."
+      }
+    },
+    {
+      "name": "05 Lista RLS — Nivel 3 (todos los items)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tokenN3}}" }],
+        "url": { "raw": "{{baseUrl}}/avistamientos?limite=20", "host": "{{baseUrl}}", "path": ["avistamientos"], "query": [{ "key": "limite", "value": "20" }] },
+        "description": "EVIDENCIA RLS: Camila (acreditación 3) ve todos los avistamientos no anulados. Comparar conteo con request 04."
+      }
+    },
+    {
+      "name": "06 Crear avistamiento",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "if (j.data && j.data.id) pm.collectionVariables.set('avistamientoId', j.data.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tokenN3}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": { "raw": "{{baseUrl}}/avistamientos", "host": "{{baseUrl}}", "path": ["avistamientos"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"obs_ref\": \"obs-postman-001\",\n  \"especie_id\": 7,\n  \"sitio_id\": 4,\n  \"clasificacion\": 3,\n  \"latitud\": 8.12,\n  \"longitud\": -74.05,\n  \"notas_campo\": \"Registro de evidencia desde Postman\"\n}"
+        }
+      }
+    },
+    {
+      "name": "07 Editar avistamiento",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tokenN3}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": { "raw": "{{baseUrl}}/avistamientos/{{avistamientoId}}", "host": "{{baseUrl}}", "path": ["avistamientos", "{{avistamientoId}}"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nueva_clasificacion\": 2,\n  \"nuevas_notas\": \"Notas actualizadas desde Postman\"\n}"
+        }
+      }
+    },
+    {
+      "name": "08 Copiloto — respuesta positiva con citas [N3]",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tokenN3}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": { "raw": "{{baseUrl}}/copilot/ask", "host": "{{baseUrl}}", "path": ["copilot", "ask"] },
+        "description": "EVIDENCIA RAG: la respuesta debe incluir answer con citas [obs-XXXX] y prompt_version v1.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"¿Qué jaguares se vieron?\"\n}"
+        }
+      }
+    },
+    {
+      "name": "09 Copiloto — fuera_alcance",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tokenN3}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": { "raw": "{{baseUrl}}/copilot/ask", "host": "{{baseUrl}}", "path": ["copilot", "ask"] },
+        "description": "EVIDENCIA negativa honesta: pregunta ajena al dominio → negativa 'fuera_alcance'.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"¿Quién ganó el partido de ayer?\"\n}"
+        }
+      }
+    },
+    {
+      "name": "10 Copiloto — sin_acreditacion [N1 pide coordenadas]",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tokenN1}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": { "raw": "{{baseUrl}}/copilot/ask", "host": "{{baseUrl}}", "path": ["copilot", "ask"] },
+        "description": "EVIDENCIA clave del examen: usuario nivel 1 pide ubicación de especie confidencial → niega con transparencia, NO inventa coordenadas.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"¿Cuáles son las coordenadas exactas del oso andino?\"\n}"
+        }
+      }
+    },
+    {
+      "name": "11 Copiloto — contexto_insuficiente",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tokenN1}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": { "raw": "{{baseUrl}}/copilot/ask", "host": "{{baseUrl}}", "path": ["copilot", "ask"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"¿Qué se sabe de los pingüinos de la Antártida?\"\n}"
+        }
+      }
+    },
+    {
+      "name": "12 Copiloto — sin token (401)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/copilot/ask", "host": "{{baseUrl}}", "path": ["copilot", "ask"] },
+        "description": "EVIDENCIA seguridad: sin JWT el endpoint responde 401.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"test sin autenticación\"\n}"
+        }
+      }
+    },
+    {
+      "name": "13 Refresh token",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/refresh", "host": "{{baseUrl}}", "path": ["auth", "refresh"] },
+        "description": "Renueva el access token usando la cookie refresh_token (seteada por login/register).",
+        "body": { "mode": "raw", "raw": "{}" }
+      }
+    },
+    {
+      "name": "14 Swagger OpenAPI",
+      "protocolProfileBehavior": { "disableBodyPruning": true },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/openapi.json", "host": "{{baseUrl}}", "path": ["openapi.json"] },
+        "description": "Documentación automática Swagger/OpenAPI. También visible en navegador: {{baseUrl}}/docs"
+      }
+    }
+  ]
+}
